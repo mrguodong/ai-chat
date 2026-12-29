@@ -6,7 +6,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "probe": "tsx --env-file=.env.local scripts/probe-llm.ts"
+    "probe": "tsx --env-file=.env.local scripts/probe-llm.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "repository": {
     "type": "git",
@@ -14,20 +16,21 @@
   },
   "dependencies": {
     "next": "16.5.3",
+    "openai": "^7.82.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "openai": "^7.82.1"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
-    "tsx": "^4.23.16"
+    "vitest": "^5.1.2"
   },
   "private": true
 }
