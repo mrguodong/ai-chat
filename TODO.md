@@ -20,14 +20,19 @@
   - 生成先 `src/generated/` はコミットしない。`npm run db:generate`(`npm test` の前にも自動実行)で生成する
 - [x] Serena MCP を `ai-chat` プロジェクトに登録(ローカルスコープ。Claude Code の再起動後に有効)
 
+- [x] 履歴リポジトリ `src/lib/db/history.ts`(27テスト): 会話の作成・一覧(更新が新しい順)・取得、メッセージの追加
+  - テストは一時ファイルの実SQLiteに実際のマイグレーションを適用して実行(`tests/helpers/test-db.ts`)
+  - メッセージは `id`(連番)順で返す。時計が巻き戻っても挿入順が保たれる
+  - 存在しない会話・不正な role・空の内容は `HistoryError`(`not_found` / `invalid`)
+
 ## 進行中
 
-- [ ] 履歴リポジトリ(下記「データ層」)から TDD で着手する
+- [ ] `POST /api/chat` に着手する(下記「API」)
 
 ## 未着手(この順で進める予定)
 
 ### データ層
-- [ ] 履歴リポジトリ(`src/lib/db/`): 会話の作成・一覧・取得、メッセージの追加(TDD。テストは実SQLiteのテスト用ファイルを使う)
+- [ ] 本番用の Prisma クライアント(`src/lib/db/client.ts`): `DATABASE_URL` を読み、Next.js の開発時ホットリロードで接続が増えないようにする
 
 ### API
 - [ ] `POST /api/chat`: ユーザー発言を保存 → LLMをストリーミング → 完了したらアシスタント応答を保存
