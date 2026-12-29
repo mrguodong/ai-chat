@@ -27,3 +27,6 @@ Thumbs.db
 .vscode/
 .idea/
 *.tsbuildinfo
+
+# generated Prisma client (run: npm run db:generate)
+src/generated/
