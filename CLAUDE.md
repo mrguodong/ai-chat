@@ -51,6 +51,13 @@
   非ストリーミング呼び出し、`user` フィールド(JSON文字列)、`temperature: 0`、ストリーミング(`stream: true`)がすべて成功。
   なお短い応答では content チャンクが1つだけ返るため、複数チャンクの逐次表示は長めの応答で確認する。
 
+実装済みモジュール(`src/lib/llm/`、Vitestでテスト済み):
+- `config.ts`: `loadLlmConfig()` が環境変数を検証して設定を返す。必須の値が欠けると変数名のみをエラーに出す。任意の `LLM_*` は既定値あり。
+- `token.ts`: `createTokenProvider()` がトークンを取得・キャッシュ。`expires_in` から60秒引いた時点で再取得。`expires_in` が無い場合は60秒キャッシュ(`defaultTtlSeconds`)。
+- `client.ts`: `createLlmClient(config, getToken).streamChat(messages, { signal })` がテキスト断片を逐次返す `AsyncGenerator`。
+  自動リトライなし。`finish_reason` なしで終わったストリームや切断は `LlmError`。`temperature` は未指定なら送らない(モデル既定値)。
+- 実通信の確認: `npm run probe:module`(`probe` は素のSDK疎通確認)。
+
 ## 環境変数
 
 シークレットは `.env.local` にのみ置き、**コミット禁止**(`.gitignore` に `.env*` を含める。`.env.example` のみコミット可)。
@@ -63,6 +70,7 @@ CISCO_BRAIN_USER_ID=
 LLM_DEPLOYMENT=gpt-5-nano
 LLM_API_VERSION=2025-04-01-preview
 LLM_ENDPOINT=https://chat-ai.cisco.com
+LLM_TOKEN_URL=https://id.cisco.com/oauth2/default/v1/token
 DATABASE_URL=file:./dev.db
 ```
 
