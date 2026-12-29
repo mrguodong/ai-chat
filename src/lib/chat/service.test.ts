@@ -123,6 +123,53 @@ describe("startChat: new conversation", () => {
   });
 });
 
+describe("startChat: conversation title", () => {
+  it("titles a new conversation with the beginning of the first message", async () => {
+    const { llm } = makeLlm(answer("ok"));
+    const service = createChatService({ history, llm, onError: vi.fn() });
+
+    const { conversationId, events } = await service.startChat({ message: "旅行の計画を立てたい" });
+    await drain(events);
+
+    expect((await history.getConversation(conversationId))?.title).toBe("旅行の計画を立てたい");
+  });
+
+  it("shortens a long first message and flattens its newlines in the title, leaving the stored message intact", async () => {
+    const { llm } = makeLlm(answer("ok"));
+    const service = createChatService({ history, llm, onError: vi.fn() });
+    const message = `first line\n${"x".repeat(60)}`;
+
+    const { conversationId, events } = await service.startChat({ message });
+    await drain(events);
+
+    expect((await history.getConversation(conversationId))?.title).toBe(`first line ${"x".repeat(19)}…`);
+    expect((await storedMessages())[0]).toEqual(["user", message]);
+  });
+
+  it("does not change the title of an existing conversation", async () => {
+    const conversation = await history.createConversation({ title: "original title" });
+    const { llm } = makeLlm(answer("ok"));
+    const service = createChatService({ history, llm, onError: vi.fn() });
+
+    const { events } = await service.startChat({ conversationId: conversation.id, message: "a different topic" });
+    await drain(events);
+
+    expect((await history.getConversation(conversation.id))?.title).toBe("original title");
+  });
+
+  it("keeps the title even when the answer fails, since the first message was stored", async () => {
+    const { llm } = makeLlm(async function* () {
+      throw new Error("down");
+    });
+    const service = createChatService({ history, llm, onError: vi.fn() });
+
+    const { conversationId, events } = await service.startChat({ message: "still titled" });
+    await drain(events);
+
+    expect((await history.getConversation(conversationId))?.title).toBe("still titled");
+  });
+});
+
 describe("startChat: existing conversation", () => {
   it("sends the whole history plus the new message to the LLM, in order, with only role and content", async () => {
     const conversation = await history.createConversation();

@@ -1,5 +1,6 @@
 import { HistoryError, type HistoryRepository } from "../db/history";
 import type { ChatMessage, LlmClient } from "../llm/client";
+import { deriveTitle } from "./title";
 
 export type ChatErrorCode = "llm_failed" | "empty_response" | "internal";
 
@@ -97,7 +98,8 @@ export function createChatService({ history, llm, onError = defaultOnError }: Ch
         id = existing.id;
         prior = existing.messages.map(({ role, content }) => ({ role, content }));
       } else {
-        id = (await history.createConversation()).id;
+        // A new conversation is titled after its first message, so the history list is readable.
+        id = (await history.createConversation({ title: deriveTitle(message) })).id;
         prior = [];
       }
 

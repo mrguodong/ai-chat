@@ -10,6 +10,7 @@ Other:
 
 ## Windows / PowerShell quirks
 - Shell is PowerShell 5.1: no `&&`/`||`; chain with `;`. Native-command stderr can set a non-zero exit code even on success.
+- `Get-Content -Raw` reads UTF-8 as the ANSI code page in PS 5.1, which corrupts non-ASCII text (e.g. `…` -> `â€¦`) if you write it back. Scripts that rewrite source files must use `[IO.File]::ReadAllText(path, $utf8)` / `WriteAllText(path, text, $utf8)` with `New-Object Text.UTF8Encoding($false)`.
 - `Set-Content -Encoding utf8` writes a BOM; strip it for JSON files (BOM breaks `package.json` parsing in some tools). Prefer `node -e` to edit JSON.
 - Git remote uses the SSH host alias `github-mrguodong` (see `~/.ssh/config`); repo-local git identity is `mrguodong`; never change `--global` git config.
 - Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.

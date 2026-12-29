@@ -67,6 +67,12 @@
 - ストリーム開始前のエラーはJSON: 400 `invalid_json` / `invalid_request` / `invalid_message`、404 `conversation_not_found`、500 `server_misconfigured` / `internal`。
 - ユーザー発言はLLM呼び出し前に保存。アシスタント応答は完了して空でないときだけ保存(途中失敗・切断・中断は破棄)。
 - LLMには会話の全履歴(role と content のみ)+新しい発言を渡す(履歴上限は未決、`TODO.md` 参照)。
+- 新しい会話のタイトルは最初の発言の先頭30文字(`src/lib/chat/title.ts`。空白・改行は1つの空白にまとめ、超えたら `…`)。既存の会話のタイトルは変えない。タイトルが `null` の会話もあり得る(UIで代替表示)。
+
+履歴API(`src/lib/chat/conversations.ts`)。どちらも `Cache-Control: no-store`、日時はISO文字列。
+- `GET /api/conversations` → `{ "conversations": [{ id, title, createdAt, updatedAt }] }`(更新が新しい順、メッセージは含めない)
+- `GET /api/conversations/[id]` → `{ id, title, createdAt, updatedAt, messages: [{ id, role, content, createdAt }] }`(追加順)。無ければ 404 `conversation_not_found`
+- 失敗時は 500 `{ "error": "internal" }`(詳細はサーバーログのみ)。
 
 ## 環境変数
 

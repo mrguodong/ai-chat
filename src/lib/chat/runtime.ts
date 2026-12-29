@@ -1,5 +1,5 @@
 import { getPrisma } from "../db/client";
-import { createHistoryRepository } from "../db/history";
+import { createHistoryRepository, type HistoryRepository } from "../db/history";
 import { createLlmClient } from "../llm/client";
 import { loadLlmConfig } from "../llm/config";
 import { createTokenProvider } from "../llm/token";
@@ -9,6 +9,12 @@ import { createChatService, type ChatService } from "./service";
 // Built lazily so a missing environment variable becomes a clean 500 on the request
 // (see handler.ts) rather than a crash while the route module is imported.
 let service: ChatService | undefined;
+let history: HistoryRepository | undefined;
+
+export function getHistory(): HistoryRepository {
+  history ??= createHistoryRepository(getPrisma());
+  return history;
+}
 
 export function getChatService(): ChatService {
   if (!service) {
@@ -28,7 +34,7 @@ export function getChatService(): ChatService {
       },
       () => tokens.getToken(),
     );
-    service = createChatService({ history: createHistoryRepository(getPrisma()), llm });
+    service = createChatService({ history: getHistory(), llm });
   }
   return service;
 }
