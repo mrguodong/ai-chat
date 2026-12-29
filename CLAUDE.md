@@ -46,9 +46,10 @@
 - LLM呼び出しは `src/lib/llm/` の1モジュールに閉じ込め、UIやAPIルートから直接SDKを呼ばない。
 - トークンは有効期限があるため、**メモリにキャッシュし、期限切れ前に再取得**する(リクエストごとに取得しない)。
 - ストリーミングはサーバー側(Route Handler)で受け、クライアントへ逐次転送する。
-- TypeScriptクライアントは `openai` パッケージの `AzureOpenAI` を第一候補とする。**【要検証】** 社内エンドポイントでの動作、`user` フィールドの渡し方、
-  ストリーミング形式は実装前に最小の疎通スクリプトで確認する。
-- **【要検証】** 参照実装は `temperature=0` だが、`gpt-5-nano` がこの値を受け付けるか未確認。エラー時は仕様を確認してから対応する(握りつぶさない)。
+- TypeScriptクライアントは `openai` パッケージの `AzureOpenAI`(`endpoint` / `apiKey`=取得したトークン / `apiVersion` / `deployment`)を使う。
+- **疎通確認済み**(`scripts/probe-llm.ts`、`npx tsx --env-file=.env.local scripts/probe-llm.ts`で再実行可): トークン取得(有効期限 `expires_in`=3600秒)、
+  非ストリーミング呼び出し、`user` フィールド(JSON文字列)、`temperature: 0`、ストリーミング(`stream: true`)がすべて成功。
+  なお短い応答では content チャンクが1つだけ返るため、複数チャンクの逐次表示は長めの応答で確認する。
 
 ## 環境変数
 
