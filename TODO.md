@@ -25,20 +25,22 @@
   - メッセージは `id`(連番)順で返す。時計が巻き戻っても挿入順が保たれる
   - 存在しない会話・不正な role・空の内容は `HistoryError`(`not_found` / `invalid`)
 
+- [x] 本番用の Prisma クライアント `src/lib/db/client.ts`(`DATABASE_URL`、既定は `file:./dev.db`。開発時の再読み込みで接続が増えない)
+- [x] チャットのロジック `src/lib/chat/service.ts`(21テスト): ユーザー発言を保存 → LLMをストリーミング → **完了して空でないときだけ**アシスタント応答を保存
+  - 途中で失敗・切断・中断したら応答は破棄(ユーザー発言は残す)。クライアントには `llm_failed` / `empty_response` / `internal` のコードだけ返す
+- [x] `POST /api/chat`(`src/lib/chat/handler.ts` 19テスト、`src/app/api/chat/route.ts`、`src/lib/chat/runtime.ts`)
+  - 入力 `{ conversationId?, message }`、出力は NDJSON(`conversation` → `delta`... → `done` / `error`)
+  - 400(`invalid_json` / `invalid_request` / `invalid_message`)、404(`conversation_not_found`)、500(`server_misconfigured` / `internal`)
+  - 本物の社内APIで動作確認済み(逐次ストリーミング、続きの会話で履歴が使われる、DBへの保存)
+
 ## 進行中
 
-- [ ] `POST /api/chat` に着手する(下記「API」)
+- [ ] 会話の一覧・取得API(次に着手)
 
 ## 未着手(この順で進める予定)
 
-### データ層
-- [ ] 本番用の Prisma クライアント(`src/lib/db/client.ts`): `DATABASE_URL` を読み、Next.js の開発時ホットリロードで接続が増えないようにする
-
 ### API
-- [ ] `POST /api/chat`: ユーザー発言を保存 → LLMをストリーミング → 完了したらアシスタント応答を保存
-  - ストリームが途中で切れたら応答は**破棄**(ユーザー発言は残す)
-  - クライアントの中断(`AbortSignal`)に対応
-- [ ] 会話の一覧・取得API(履歴の再開用)
+- [ ] 会話の一覧・取得API(履歴の再開用): `GET /api/conversations`、`GET /api/conversations/[id]`
 
 ### UI(表示は日本語)
 - [ ] shadcn/ui の導入
@@ -55,7 +57,8 @@
 
 - [ ] 会話タイトルの決め方(最初の発言の先頭を使う / LLMに要約させる / 手動)
 - [ ] 会話の削除機能は初期スコープに含めるか
-- [ ] LLMに渡す履歴の上限(件数やトークン数。長い会話をどう切り詰めるか)
+- [ ] LLMに渡す履歴の上限(件数やトークン数。長い会話をどう切り詰めるか)。現状は**全履歴をそのまま渡している**
+- [ ] リクエストのメッセージ長の上限(現状は無制限)
 - [ ] システムプロンプトを固定で持つか(スコープ上、UIでの変更は対象外)
 - [ ] DBファイルの置き場所: プロジェクトがOneDrive配下のため、`dev.db` が同期やロックの影響を受ける可能性がある。問題が出たらOneDrive外のパスにする
 

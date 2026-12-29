@@ -5,7 +5,8 @@ Run from the repo root; all must be clean:
 2. `npm run lint`
 3. `npx tsc --noEmit`
 4. If behavior/spec changed: update `CLAUDE.md`; always update `TODO.md` (done / in progress / open questions).
-5. Before committing: `git status` shows no `.env*`, `*.db`, `src/generated/`.
+5. Real-run check when touching the chat route/wiring: see the manual check in `mem:chat/core`.
+6. Before committing: `git status` shows no `.env*`, `*.db`, `src/generated/`.
 
 Commit/push only when the user asks. One purpose per commit; English message with the Co-Authored-By trailer (`mem:suggested_commands`).
 New logic: mutation-check it (`mem:conventions`).

@@ -58,6 +58,16 @@
   自動リトライなし。`finish_reason` なしで終わったストリームや切断は `LlmError`。`temperature` は未指定なら送らない(モデル既定値)。
 - 実通信の確認: `npm run probe:module`(`probe` は素のSDK疎通確認)。
 
+## チャットAPI(実装済み)
+
+`POST /api/chat`(`src/lib/chat/`、ロジックは `service.ts`、HTTPは `handler.ts`、組み立ては `runtime.ts`)。
+- リクエスト: `{ "conversationId"?: string, "message": string }`。`conversationId` が無ければ新しい会話を作る。
+- レスポンス: `application/x-ndjson`。1行1イベント: `{"type":"conversation","conversationId"}` → `{"type":"delta","text"}` が複数 → `{"type":"done","messageId"}`。
+  失敗時は最後が `{"type":"error","code"}`(`llm_failed` | `empty_response` | `internal`)。詳細な原因はブラウザへ出さずサーバーログのみ。
+- ストリーム開始前のエラーはJSON: 400 `invalid_json` / `invalid_request` / `invalid_message`、404 `conversation_not_found`、500 `server_misconfigured` / `internal`。
+- ユーザー発言はLLM呼び出し前に保存。アシスタント応答は完了して空でないときだけ保存(途中失敗・切断・中断は破棄)。
+- LLMには会話の全履歴(role と content のみ)+新しい発言を渡す(履歴上限は未決、`TODO.md` 参照)。
+
 ## 環境変数
 
 シークレットは `.env.local` にのみ置き、**コミット禁止**(`.gitignore` に `.env*` を含める。`.env.example` のみコミット可)。
