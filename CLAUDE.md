@@ -1,0 +1,133 @@
+# ai-chat
+
+汎用アシスタント型のAIチャットボット(Webアプリ)。ローカル実行専用。
+
+## 技術スタック
+
+| 項目 | 採用 |
+|---|---|
+| 言語 / FW | TypeScript(strict)+ Next.js(App Router) |
+| UI | Tailwind CSS + shadcn/ui |
+| DB | SQLite + Prisma |
+| LLM | 社内API(Azure OpenAI 互換、下記「LLM連携」参照) |
+| テスト | Vitest(単体/結合)+ Playwright(E2E) |
+| パッケージ管理 | npm(`package-lock.json` をコミットする) |
+
+## 言語ルール
+
+- アプリのUI表示文言: **日本語**
+- コード(識別子・コメント)、コミットメッセージ、PR説明: **英語**
+
+## 機能スコープ(初期バージョン)
+
+1. チャット送信と **ストリーミング応答**(トークンを逐次表示)
+2. **会話履歴の保存・再開**(会話一覧の表示、過去の会話を選んで続きから会話できる)
+
+スコープ外(依頼があるまで実装しない): ユーザー認証、ファイル/画像アップロード、Web検索・ツール連携、システムプロンプトのUI設定、本番デプロイ対応。
+
+## LLM連携
+
+社内APIは Azure OpenAI 互換のエンドポイント。認証は2段階。
+
+1. **トークン取得**: `https://id.cisco.com/oauth2/default/v1/token` へ OAuth2 client credentials(`grant_type=client_credentials`、
+   `Authorization: Basic base64(client_id:client_secret)`、`Content-Type: application/x-www-form-urlencoded`)で POST し、`access_token` を得る。
+2. **チャット呼び出し**: 取得した `access_token` を API キーとして、Azure OpenAI 互換のチャットAPIを呼ぶ。
+
+呼び出しパラメータ(参照実装はPython/LangChainの `AzureChatOpenAI`):
+
+| パラメータ | 値 |
+|---|---|
+| endpoint | `https://chat-ai.cisco.com` |
+| deployment | `gpt-5-nano`(環境変数で変更可能にする) |
+| api_version | `2025-04-01-preview` |
+| `user` フィールド | JSON文字列 `{"appkey": "<APP_KEY>", "user": "<USER_ID>"}` をリクエストの `user` に渡す |
+
+実装方針:
+- LLM呼び出しは `src/lib/llm/` の1モジュールに閉じ込め、UIやAPIルートから直接SDKを呼ばない。
+- トークンは有効期限があるため、**メモリにキャッシュし、期限切れ前に再取得**する(リクエストごとに取得しない)。
+- ストリーミングはサーバー側(Route Handler)で受け、クライアントへ逐次転送する。
+- TypeScriptクライアントは `openai` パッケージの `AzureOpenAI` を第一候補とする。**【要検証】** 社内エンドポイントでの動作、`user` フィールドの渡し方、
+  ストリーミング形式は実装前に最小の疎通スクリプトで確認する。
+- **【要検証】** 参照実装は `temperature=0` だが、`gpt-5-nano` がこの値を受け付けるか未確認。エラー時は仕様を確認してから対応する(握りつぶさない)。
+
+## 環境変数
+
+シークレットは `.env.local` にのみ置き、**コミット禁止**(`.gitignore` に `.env*` を含める。`.env.example` のみコミット可)。
+
+```
+CISCO_CLIENT_ID=
+CISCO_CLIENT_SECRET=
+CISCO_OPENAI_APP_KEY=
+CISCO_BRAIN_USER_ID=
+LLM_DEPLOYMENT=gpt-5-nano
+LLM_API_VERSION=2025-04-01-preview
+LLM_ENDPOINT=https://chat-ai.cisco.com
+DATABASE_URL=file:./dev.db
+```
+
+- アプリキー・ユーザーID・クライアント情報をソースコードに直書きしない。
+- ログ、エラーメッセージ、クライアントへのレスポンスに、トークン・シークレットを出さない。
+- LLM呼び出しはサーバー側のみ。これらの値をブラウザへ送らない(`NEXT_PUBLIC_` を付けない)。
+
+## データモデル(Prisma / SQLite)
+
+最小構成(詳細は実装時に `prisma/schema.prisma` で確定する):
+- `Conversation`: id, title, createdAt, updatedAt
+- `Message`: id, conversationId, role(`user` | `assistant`)、content, createdAt
+
+要点:
+- ストリーミング完了後にアシスタントのメッセージを保存する。ストリームが途中で切れた(エラー・中断)場合、そのアシスタント応答は**破棄**し、DBに部分保存しない(ユーザーのメッセージは保存済みのまま残す)。UIにはエラーを表示し、再送できるようにする。この挙動はテストで検証する。
+- マイグレーションは `prisma migrate` で管理し、`dev.db` はコミットしない。
+
+## ディレクトリ構成(予定)
+
+```
+src/app/            # ページとRoute Handler(App Router)
+src/components/     # UIコンポーネント(shadcn/ui含む)
+src/lib/llm/        # 社内API連携(トークン取得・チャット呼び出し)
+src/lib/db/         # Prismaクライアントと履歴の読み書き
+prisma/             # schema.prisma, migrations
+tests/              # Vitestのテスト(または対象と同階層の *.test.ts)
+e2e/                # Playwrightのテスト
+```
+
+## コマンド
+
+`package.json` 作成後に実際のスクリプト名へ合わせて更新する。
+
+```
+npm run dev          # 開発サーバー
+npm run build        # ビルド
+npm run lint         # Lint
+npm test             # Vitest
+npm run test:e2e     # Playwright
+npx prisma migrate dev
+```
+
+## テスト方針(厳守)
+
+### 品質
+- テストは必ず実際の機能を検証する。`expect(true).toBe(true)` のような意味のないアサーションは書かない。
+- 各テストは具体的な入力と期待される出力を検証する。
+- モックは必要最小限。実際の動作に近い形でテストする。社内APIなど外部通信のみモック/スタブ可。DBは実際のSQLite(テスト用ファイル)を使う。
+- テスト名は「何をテストしているか」が分かるように書く。
+
+### 進め方
+- **Red-Green-Refactor**: 失敗するテストから書く。
+- 境界値、異常系、エラーケース(トークン取得失敗、API 4xx/5xx、ストリーム途中切断、空入力など)も必ずテストする。
+- カバレッジ数値より実際の品質を重視する。
+
+### ハードコーディング禁止
+- テストを通すためだけのハードコーディングは禁止。
+- 本番コードに `if (testMode)` のようなテスト用分岐や、テスト用の特別な値を入れない。
+- テスト環境と本番環境の分離は、環境変数・設定ファイルで行う。
+
+### 実装前の確認
+- 仕様を正しく理解してからテストを書く。不明点は仮実装で進めず、ユーザーに確認する。
+
+## Git運用
+
+- このプロジェクトは個人アカウント `mrguodong` で運用する(リポジトリローカルの `user.name` / `user.email` を設定済み)。
+- リモート: `git@github-mrguodong:mrguodong/ai-chat.git`(`~/.ssh/config` のホストエイリアス経由)。`--global` の git 設定は変更しない。
+- コミットメッセージは英語。1コミット1目的。
+- `.env*`(`.env.example` を除く)、`*.db`、`node_modules/`、`.next/` はコミットしない。

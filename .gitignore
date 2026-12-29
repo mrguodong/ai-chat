@@ -1,0 +1,29 @@
+# dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# secrets (keep .env.example only)
+.env*
+!.env.example
+
+# database
+*.db
+*.db-journal
+
+# tests
+coverage/
+playwright-report/
+test-results/
+
+# logs / OS / editor
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.tsbuildinfo
