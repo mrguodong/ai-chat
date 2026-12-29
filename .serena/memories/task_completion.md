@@ -1,0 +1,11 @@
+# Task completion checklist
+
+Run from the repo root; all must be clean:
+1. `npm test` (all Vitest suites; regenerates the Prisma client first)
+2. `npm run lint`
+3. `npx tsc --noEmit`
+4. If behavior/spec changed: update `CLAUDE.md`; always update `TODO.md` (done / in progress / open questions).
+5. Before committing: `git status` shows no `.env*`, `*.db`, `src/generated/`.
+
+Commit/push only when the user asks. One purpose per commit; English message with the Co-Authored-By trailer (`mem:suggested_commands`).
+New logic: mutation-check it (`mem:conventions`).
