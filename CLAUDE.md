@@ -74,6 +74,14 @@
 - `GET /api/conversations/[id]` → `{ id, title, createdAt, updatedAt, messages: [{ id, role, content, createdAt }] }`(追加順)。無ければ 404 `conversation_not_found`
 - 失敗時は 500 `{ "error": "internal" }`(詳細はサーバーログのみ)。
 
+## UI(実装済み)
+
+- 画面は `/`(`src/components/chat/chat-app.tsx`)。左に会話一覧、右にチャット。タイトルが `null` の会話は「新しい会話」と表示。
+- 通信は `src/lib/chat/client.ts`(NDJSONの読み取りと履歴取得)、状態遷移は `src/lib/chat/chat-state.ts`(純粋な reducer。Vitestでテスト)。
+- 送信は Enter(Shift+Enterで改行、日本語の変換確定中の Enter では送らない)。応答中は停止ボタン。
+- 失敗・切断時は部分的な応答を画面からも破棄し、エラー文と「再送」を出す。エラーコードそのものは画面に出さない。
+- shadcn/ui は `npx shadcn@latest add <name>` で追加(`components.json`、Base UI ベースの base-nova スタイル)。`cn` は `"cn"` パッケージから使う(`src/lib/utils.ts`)。
+
 ## 環境変数
 
 シークレットは `.env.local` にのみ置き、**コミット禁止**(`.gitignore` に `.env*` を含める。`.env.example` のみコミット可)。
@@ -108,7 +116,7 @@ DATABASE_URL=file:./dev.db
 
 ```
 src/app/            # ページとRoute Handler(App Router)
-src/components/     # UIコンポーネント(shadcn/ui含む)
+src/components/     # UIコンポーネント(chat/ が画面、ui/ が shadcn/ui)
 src/lib/llm/        # 社内API連携(トークン取得・チャット呼び出し)
 src/lib/db/         # Prismaクライアントと履歴の読み書き
 prisma/             # schema.prisma, migrations

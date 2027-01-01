@@ -5,7 +5,7 @@ Japanese-UI general-purpose AI chat web app (Next.js, local-only). Spec of recor
 ## Source map
 - `src/lib/llm/`: internal-LLM access (token, config, streaming client). Details: `mem:llm/core`.
 - `src/lib/db/`: conversation/message persistence on Prisma+SQLite. Details: `mem:db/core`.
-- `src/lib/chat/`: chat use case (`service.ts`), HTTP handler (`handler.ts`), production wiring (`runtime.ts`). Details: `mem:chat/core`.
+- `src/lib/chat/`: chat use case (`service.ts`), HTTP handler (`handler.ts`), production wiring (`runtime.ts`). Details: `mem:chat/core`, `mem:ui/core`.
 - `src/app/`: Next.js App Router. `api/chat/route.ts` exists; pages are still the scaffold (UI not built yet, see `TODO.md`).
 - `prisma/`: schema + migrations. `src/generated/prisma` is generated and gitignored.
 - `scripts/probe-*.ts`: manual checks against the REAL internal API (need `.env.local`).
