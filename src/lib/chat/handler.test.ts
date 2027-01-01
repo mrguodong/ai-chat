@@ -268,6 +268,63 @@ describe("POST handler: server-side failures", () => {
 });
 
 describe("POST handler: client goes away", () => {
+  /** A service whose event source waits at a gate after its first event, then runs `finish`. */
+  function gatedService(finish: () => void) {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const service: ChatService = {
+      startChat: async () => ({
+        conversationId: "c1",
+        events: (async function* () {
+          yield { type: "conversation", conversationId: "c1" } as const;
+          await gate;
+          finish();
+        })(),
+      }),
+    };
+    return { service, release };
+  }
+
+  it("does not report an error when the event source finishes after the client cancelled a pending read", async () => {
+    const { service, release } = gatedService(() => {});
+    const onError = vi.fn();
+    const handler = createChatHandler({ getService: () => service, onError });
+
+    const response = await handler(post({ message: "hi" }));
+    const reader = response.body!.getReader();
+    await reader.read(); // the conversation event
+    const pending = reader.read();
+    await new Promise((resolve) => setTimeout(resolve, 10)); // let the server start waiting for the next event
+    await reader.cancel();
+    await pending;
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("reports only the real error, not a closed-stream error, when the event source fails after the client cancelled", async () => {
+    const boom = new Error("real failure");
+    const { service, release } = gatedService(() => {
+      throw boom;
+    });
+    const onError = vi.fn();
+    const handler = createChatHandler({ getService: () => service, onError });
+
+    const response = await handler(post({ message: "hi" }));
+    const reader = response.body!.getReader();
+    await reader.read();
+    const pending = reader.read();
+    await new Promise((resolve) => setTimeout(resolve, 10)); // let the server start waiting for the next event
+    await reader.cancel();
+    await pending;
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(boom);
+  });
+
   it("stops the LLM stream and saves no answer when the client cancels the response body", async () => {
     let llmClosed = false;
     const llm: LlmClient = {

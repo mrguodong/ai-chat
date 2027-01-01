@@ -30,3 +30,8 @@ Thumbs.db
 
 # generated Prisma client (run: npm run db:generate)
 src/generated/
+
+# Playwright / SQLite side files
+*.db-wal
+*.db-shm
+.playwright-mcp/

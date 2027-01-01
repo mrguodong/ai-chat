@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { errorMessage, type ChatError, type ChatMessage } from "@/lib/chat/chat-state";
 import { Button } from "@/components/ui/button";
+import { Markdown } from "./markdown";
 
 interface MessageListProps {
   messages: ChatMessage[];
@@ -34,11 +35,17 @@ export function MessageList({ messages, streaming, error, onRetry }: MessageList
               <div
                 data-role={message.role}
                 className={cn(
-                  "max-w-[85%] rounded-2xl px-4 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap",
-                  isUser ? "bg-primary text-primary-foreground" : "bg-muted text-foreground",
+                  "max-w-[85%] rounded-2xl px-4 py-2 text-sm leading-relaxed break-words",
+                  isUser ? "bg-primary text-primary-foreground whitespace-pre-wrap" : "bg-muted text-foreground",
                 )}
               >
-                {waiting ? <span className="text-muted-foreground">考え中…</span> : message.content}
+                {waiting ? (
+                  <span className="text-muted-foreground">考え中…</span>
+                ) : isUser ? (
+                  message.content
+                ) : (
+                  <Markdown>{message.content}</Markdown>
+                )}
               </div>
             </div>
           );

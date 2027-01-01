@@ -1,7 +1,7 @@
 # Commands
 
-npm scripts (`package.json`): `dev`, `build`, `start`, `lint`, `test` (= `vitest run`, preceded by `pretest` = `prisma generate`), `test:watch`, `db:generate`, `db:migrate` (= `prisma migrate dev`), `probe`, `probe:module`.
-No `test:e2e` yet (Playwright not installed).
+npm scripts (`package.json`): `dev`, `build`, `start`, `lint`, `test` (= `vitest run`, preceded by `pretest` = `prisma generate`), `test:watch`, `db:generate`, `db:migrate` (= `prisma migrate dev`), `probe`, `probe:module`, `test:e2e` (= `playwright test`).
+E2E: `npm run test:e2e` (~1.5 min: builds the app; uses ports 3102/3103, its own `e2e.db`, and the fake LLM in `e2e/fake-llm-server.mjs`, never the real API). First time: `npx playwright install chromium`. Stop any `next dev` first (shared `.next`).
 
 Other:
 - Typecheck: `npx tsc --noEmit`

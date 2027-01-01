@@ -80,7 +80,14 @@
 - 通信は `src/lib/chat/client.ts`(NDJSONの読み取りと履歴取得)、状態遷移は `src/lib/chat/chat-state.ts`(純粋な reducer。Vitestでテスト)。
 - 送信は Enter(Shift+Enterで改行、日本語の変換確定中の Enter では送らない)。応答中は停止ボタン。
 - 失敗・切断時は部分的な応答を画面からも破棄し、エラー文と「再送」を出す。エラーコードそのものは画面に出さない。
+- アシスタントの回答は Markdown として表示(`src/components/chat/markdown.tsx`)。LLMの出力は信頼しない: 生のHTMLは文字として表示、危険なURLは無効、画像は読み込まない。ユーザーの発言はプレーンテキスト。
 - shadcn/ui は `npx shadcn@latest add <name>` で追加(`components.json`、Base UI ベースの base-nova スタイル)。`cn` は `"cn"` パッケージから使う(`src/lib/utils.ts`)。
+
+## E2Eテスト(`e2e/`)
+
+- `npm run test:e2e`。`playwright.config.ts` が偽LLMサーバー(`e2e/fake-llm-server.mjs`、3103)と、専用DB(`e2e.db`)でビルドしたアプリ(3102)を起動する。**本物の社内APIは呼ばない**(既存の `LLM_ENDPOINT` / `LLM_TOKEN_URL` を偽サーバーへ向け、認証情報はダミー値をプロセス環境変数で渡す)。
+- 偽サーバーの挙動はメッセージ中の印で切り替える: `[slow]`(ゆっくり)、`[cut]`(途中で切断)、`[md]`(Markdownと危険な内容)。`POST /__control {failNext:n}` で次のn回をHTTP 500にする。
+- 同時に `npm run dev` などで `.next` を使っていると、ビルドが競合するので止めてから実行する。
 
 ## 環境変数
 
@@ -121,7 +128,7 @@ src/lib/llm/        # 社内API連携(トークン取得・チャット呼び出
 src/lib/db/         # Prismaクライアントと履歴の読み書き
 prisma/             # schema.prisma, migrations
 tests/              # Vitestのテスト(または対象と同階層の *.test.ts)
-e2e/                # Playwrightのテスト
+e2e/                # Playwrightのテストと、社内APIの代わりの偽LLMサーバー
 ```
 
 ## コマンド
@@ -133,7 +140,7 @@ npm run dev          # 開発サーバー
 npm run build        # ビルド
 npm run lint         # Lint
 npm test             # Vitest
-npm run test:e2e     # Playwright
+npm run test:e2e     # Playwright(偽LLMサーバーと専用DBでビルドして起動。初回は npx playwright install chromium)
 npx prisma migrate dev
 ```
 

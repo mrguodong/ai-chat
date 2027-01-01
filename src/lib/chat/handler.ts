@@ -80,12 +80,16 @@ export function createChatHandler({ getService, onError = defaultOnError }: Chat
     const encoder = new TextEncoder();
     const line = (event: ChatEvent) => encoder.encode(`${JSON.stringify(event)}\n`);
 
+    // Set when the client goes away; the stream controller must not be touched after that.
+    let cancelled = false;
+
     const stream = new ReadableStream<Uint8Array>(
       {
         // Pull-based: the next event is produced only when the client is ready for it.
         async pull(controller) {
           try {
             const { value, done } = await events.next();
+            if (cancelled) return;
             if (done) {
               controller.close();
             } else {
@@ -93,11 +97,13 @@ export function createChatHandler({ getService, onError = defaultOnError }: Chat
             }
           } catch (error) {
             onError(error);
+            if (cancelled) return;
             controller.enqueue(line({ type: "error", code: "internal" }));
             controller.close();
           }
         },
         cancel() {
+          cancelled = true;
           // Not awaited: if the LLM is mid-wait, the request signal unblocks it.
           events.return(undefined).catch(onError);
         },
